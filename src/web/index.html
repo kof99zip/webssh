@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>WebSSH 面板</title>
+<link rel="stylesheet" href="/vendor/xterm.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<!-- ── login ─────────────────────────────────────────────────────── -->
+<div id="login" class="login-wrap hidden">
+  <form id="loginForm" class="login-card" autocomplete="on">
+    <div class="brand"><span class="dot"></span> WebSSH</div>
+    <p class="muted">服务器控制台</p>
+    <label>用户名</label>
+    <input id="loginUser" name="username" autocomplete="username" value="admin">
+    <label>密码</label>
+    <input id="loginPass" name="password" type="password" autocomplete="current-password" placeholder="默认 admin">
+    <button type="submit" class="btn primary wide">登录</button>
+    <div id="loginErr" class="err"></div>
+  </form>
+</div>
+
+<!-- ── app ───────────────────────────────────────────────────────── -->
+<div id="app" class="hidden">
+  <aside id="sidebar">
+    <div class="side-head">
+      <div class="brand small"><span class="dot"></span> WebSSH</div>
+      <div class="side-actions">
+        <button class="icon" id="btnAddHost" title="添加主机">＋</button>
+        <button class="icon" id="btnKeys"    title="密钥管理">🔑</button>
+        <button class="icon" id="btnMonitor" title="总览监控">📊</button>
+        <button class="icon" id="btnMenu"    title="更多">⋯</button>
+      </div>
+    </div>
+
+    <div class="side-search">
+      <input id="search" placeholder="搜索主机 / 分组 / 地址" autocomplete="off">
+    </div>
+
+    <div id="hostList" class="host-list"></div>
+
+    <div class="side-foot">
+      <div id="sessBar" class="sess-bar"></div>
+      <div class="foot-row">
+        <span id="meLabel" class="muted"></span>
+        <button class="linkbtn" id="btnPw">账号</button>
+        <button class="linkbtn" id="btnLogout">退出</button>
+      </div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <div id="tabbar" class="tabbar"></div>
+    <div id="panels" class="panels"></div>
+  </main>
+</div>
+
+<!-- ── dialogs ───────────────────────────────────────────────────── -->
+<div id="modal" class="modal hidden">
+  <div class="modal-card" id="modalCard"></div>
+</div>
+
+<div id="ctxmenu" class="ctxmenu hidden"></div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="/vendor/xterm.js"></script>
+<script src="/vendor/addon-fit.js"></script>
+<script src="/vendor/addon-web-links.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
