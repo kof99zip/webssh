@@ -20,6 +20,7 @@ install.sh 认这些环境变量：
 - `WEBSSH_PORT` 端口，默认 `10000`
 - `WEBSSH_BIND` 监听地址，默认 `127.0.0.1`（写 `0.0.0.0` 才是公网，自己加防火墙）
 - `WEBSSH_DATA` 数据目录，默认 `/var/lib/webssh`
+- `WEBSSH_WEB_DIR` 前端目录直读：设置后 UI 文件从磁盘加载，改 `web/` 里的 JS/CSS 刷新浏览器即生效，不用重编译不用重启（留空 = 用编译时打包的前端）
 - `WEBSSH_VERSION` 指定版本，默认取最新 release
 - `WEBSSH_REPO` 仓库，默认 `kof99zip/webssh`
 - `PREFIX` 二进制落点，默认 `/usr/local/bin`

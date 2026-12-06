@@ -3,7 +3,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/kof99zip/webssh/main/install.sh | bash
 # Env knobs (all optional):
 #   WEBSSH_BIND=127.0.0.1  WEBSSH_PORT=10000  WEBSSH_DATA=/var/lib/webssh
-#   WEBSSH_VERSION=1.5.0   WEBSSH_REPO=kof99zip/webssh   PREFIX=/usr/local/bin
+#   WEBSSH_VERSION=1.5.1   WEBSSH_REPO=kof99zip/webssh   PREFIX=/usr/local/bin
 set -euo pipefail
 
 REPO="${WEBSSH_REPO:-kof99zip/webssh}"
@@ -100,12 +100,19 @@ grep -q "listening on" "$TMP/first.log" || { cat "$TMP/first.log"; die "初始�
 
 if [ ! -f "$ENV_FILE" ]; then
   mkdir -p "$(dirname "$ENV_FILE")"
-  cat >"$ENV_FILE" <<EOF
+  {
+    cat <<EOF
 # webssh 运行参数（改完 systemctl restart webssh）
 WEBSSH_BIND=$BIND
 WEBSSH_PORT=$PORT
 WEBSSH_DATA=$DATA_DIR
 EOF
+    if [ -n "${WEBSSH_WEB_DIR:-}" ]; then
+      echo "WEBSSH_WEB_DIR=$WEBSSH_WEB_DIR"
+    else
+      echo "#WEBSSH_WEB_DIR=   # 设置后前端从该目录直读：改 JS 刷新浏览器即生效，免编译免重启"
+    fi
+  } >"$ENV_FILE"
   chmod 600 "$ENV_FILE"
 fi
 
