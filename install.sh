@@ -2,7 +2,7 @@
 # webssh one-click installer
 #   curl -fsSL https://raw.githubusercontent.com/kof99zip/webssh/main/install.sh | bash
 # Env knobs (all optional):
-#   WEBSSH_BIND=127.0.0.1  WEBSSH_PORT=8080  WEBSSH_DATA=/var/lib/webssh
+#   WEBSSH_BIND=127.0.0.1  WEBSSH_PORT=10000  WEBSSH_DATA=/var/lib/webssh
 #   WEBSSH_VERSION=1.5.0   WEBSSH_REPO=kof99zip/webssh   PREFIX=/usr/local/bin
 set -euo pipefail
 
@@ -10,7 +10,7 @@ REPO="${WEBSSH_REPO:-kof99zip/webssh}"
 BIN_DIR="${PREFIX:-/usr/local/bin}"
 DATA_DIR="${WEBSSH_DATA:-/var/lib/webssh}"
 BIND="${WEBSSH_BIND:-127.0.0.1}"
-PORT="${WEBSSH_PORT:-8080}"
+PORT="${WEBSSH_PORT:-10000}"
 UNIT_DIR="${WEBSSH_UNIT_DIR:-/etc/systemd/system}"
 ENV_FILE="${WEBSSH_ENV_FILE:-/etc/default/webssh}"
 SERVICE="$UNIT_DIR/webssh.service"
