@@ -5,7 +5,7 @@
 ## 装
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kuisa/webssh/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/kof99zip/webssh/main/install.sh | sudo bash
 ```
 
 装完默认只监听 `127.0.0.1:8080`，用 SSH 隧道进：
@@ -21,7 +21,7 @@ install.sh 认这些环境变量：
 - `WEBSSH_BIND` 监听地址，默认 `127.0.0.1`（写 `0.0.0.0` 才是公网，自己加防火墙）
 - `WEBSSH_DATA` 数据目录，默认 `/var/lib/webssh`
 - `WEBSSH_VERSION` 指定版本，默认取最新 release
-- `WEBSSH_REPO` 仓库，默认 `kuisa/webssh`
+- `WEBSSH_REPO` 仓库，默认 `kof99zip/webssh`
 - `PREFIX` 二进制落点，默认 `/usr/local/bin`
 - `WEBSSH_LOCAL_DIR` 离线装机：指向本地源码目录，直接用本地 Go 编译，不联网
 - `WEBSSH_UNIT_DIR` / `WEBSSH_ENV_FILE` / `WEBSSH_SKIP_SYSTEMCTL` 测试用覆盖，正常不用管
@@ -29,7 +29,7 @@ install.sh 认这些环境变量：
 离线/内网：
 
 ```bash
-git clone https://github.com/kuisa/webssh && cd webssh
+git clone https://github.com/kof99zip/webssh && cd webssh
 sudo WEBSSH_LOCAL_DIR=$PWD bash install.sh
 ```
 
@@ -47,12 +47,40 @@ go build -o webssh .
 
 ```
 master.key        AES 主密钥，加密所有存的 SSH 密码/私钥。丢了这个，存的凭据全部解不开
-auth.json         admin 账号（scrypt 哈希）和会话密钥
+auth.json         admin 账号（bcrypt 哈希）和会话密钥
 store.json        主机列表 + 私钥 + 分组（密码/私钥字段 master.key 加密后落盘）
 known_hosts.json  记住的主机公钥指纹
 ```
 
 `master.key` 第一次启动自动生成（32 字节随机，0600）。**备份它**，跟 hosts/keys 一起搬机器才不丢密码。
+
+## 改账号
+
+面板左下角「账号」按钮，登录后点开就是。用户名和新密码一起改，也可以只改其中一项：
+
+- 用户名：2–32 位，字母/数字开头，只能含字母、数字、`_` `.` `-`
+- 新密码：至少 6 位，留空表示不改
+- 原密码必填，改完会轮换会话密钥，其它设备上的登录全部失效，当前这个自动续签
+
+等效 API：`POST /api/account {old, user, new}`，返回 `{ok, user}`。
+只改密码也可以用老接口 `POST /api/password {old, new}`。
+
+没有面板也能直接改文件（服务停掉再动）：
+
+```bash
+sudo systemctl stop webssh
+sudo python3 - <<'PY'
+import json
+p = "/var/lib/webssh/auth.json"
+d = json.load(open(p))
+d["username"] = "ops"
+json.dump(d, open(p, "w"), indent=2)
+PY
+sudo chmod 600 /var/lib/webssh/auth.json
+sudo systemctl start webssh
+```
+
+密码哈希不动，所以登录名改了密码还是原来那个。
 
 ## 能干什么
 
@@ -64,7 +92,7 @@ known_hosts.json  记住的主机公钥指纹
 
 ## 安全边界
 
-- 面板密码 scrypt 存，登录后发 HttpOnly 会话 cookie
+- 面板密码 bcrypt 存，登录后发 HttpOnly 会话 cookie
 - SSH 密码和私钥用 master.key AES-GCM 加密落盘，明文不落盘
 - 主机指纹首次连接记录，之后变了默认拒连（抗中间人）
 - 默认绑回环，公网部署自己套 nginx + TLS + 强密码，别裸奔 8080
@@ -107,7 +135,8 @@ GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o web
 POST /api/login              {user,password} -> {ok,user}
 POST /api/logout             -
 GET  /api/me                 -> {user}
-POST /api/password           {old,new}
+POST /api/password           {old,new}                     只改密码
+POST /api/account            {old,user,new}                改用户名/密码，new 留空不改密码
 GET  /api/bootstrap          前端首屏：主机/密钥/分组/版本一把给
 
 GET  /api/hosts              -> [Host]

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # webssh one-click installer
-#   curl -fsSL https://raw.githubusercontent.com/kuisa/webssh/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/kof99zip/webssh/main/install.sh | bash
 # Env knobs (all optional):
 #   WEBSSH_BIND=127.0.0.1  WEBSSH_PORT=8080  WEBSSH_DATA=/var/lib/webssh
-#   WEBSSH_VERSION=1.4.9   WEBSSH_REPO=kuisa/webssh   PREFIX=/usr/local/bin
+#   WEBSSH_VERSION=1.5.0   WEBSSH_REPO=kof99zip/webssh   PREFIX=/usr/local/bin
 set -euo pipefail
 
-REPO="${WEBSSH_REPO:-kuisa/webssh}"
+REPO="${WEBSSH_REPO:-kof99zip/webssh}"
 BIN_DIR="${PREFIX:-/usr/local/bin}"
 DATA_DIR="${WEBSSH_DATA:-/var/lib/webssh}"
 BIND="${WEBSSH_BIND:-127.0.0.1}"
@@ -61,10 +61,14 @@ install_binary() {
   local ver; ver=$(resolve_version)
   local url="https://github.com/$REPO/releases/download/v$ver/webssh-linux-$ARCH"
   say "尝试下载预编译二进制 v$ver ($ARCH)"
-  if curl -fsSL --max-time 60 -o "$TMP/webssh" "$url" 2>/dev/null; then
+  if curl -fsSL --max-time 60 -o "$TMP/webssh" "$url" 2>/dev/null && [ -s "$TMP/webssh" ]; then
+    chmod +x "$TMP/webssh"
+  elif curl -fsSL --max-time 60 -o "$TMP/webssh" \
+        "https://raw.githubusercontent.com/$REPO/main/webssh-linux-$ARCH" 2>/dev/null && [ -s "$TMP/webssh" ]; then
+    say "release 没有产物，改用仓库内预编译包 webssh-linux-$ARCH"
     chmod +x "$TMP/webssh"
   else
-    say "没有可用 release，改为源码编译"
+    say "没有可用二进制，改为源码编译"
     command -v go >/dev/null 2>&1 || die "本机没有 Go 也没有预编译包；请安装 Go 1.23+ 后重试"
     local src
     if [ "$ver" = main ]; then
