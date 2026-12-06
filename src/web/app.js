@@ -141,25 +141,12 @@ async function boot() {
   state.hosts = data.hosts || [];
   state.keys = data.keys || [];
   state.groups = data.groups || [];
-  state.sessions = data.sessions || [];
   state.user = data.user || '';
   $('#login').classList.add('hidden');
   $('#app').classList.remove('hidden');
   $('#meLabel').textContent = state.user;
   renderHosts();
   renderSessionBar();
-  /* 自动恢复上次没关掉的会话 */
-  restoreSessions();
-}
-
-async function restoreSessions() {
-  if (!state.sessions.length) return;
-  for (const s of state.sessions) {
-    const host = state.hosts.find(h => h.id === s.hostID);
-    if (!host) continue;
-    openTerminal(host, s.id);
-  }
-  toast(`已恢复 ${state.sessions.length} 个后台会话`, 'ok');
 }
 
 /* ── host list ──────────────────────────────────────────────────── */
@@ -191,7 +178,6 @@ function renderHosts() {
         <span class="swatch" style="background:${esc(color)}"></span>
         <span class="hname">${esc(h.name)}</span>
         ${liveHosts.has(h.id) ? '<span class="live" title="会话运行中"></span>' : ''}
-        <span class="hmenu" data-menu="${h.id}">⋯</span>
       </div>`;
     }
     html += `</div></div>`;
@@ -210,10 +196,6 @@ function renderHosts() {
     el.onclick = ev => {
       const h = state.hosts.find(x => x.id === el.dataset.id);
       if (!h) return;
-      if (ev.target.dataset && ev.target.dataset.menu) {
-        hostMenu(ev, h);
-        return;
-      }
       openTerminal(h);
     };
     el.oncontextmenu = ev => { ev.preventDefault(); hostMenu(ev, state.hosts.find(x => x.id === el.dataset.id)); };
@@ -316,36 +298,12 @@ function activateTab(id) {
   if (t && t.kind === 'files' && t.reload) t.reload();
 }
 
-function closeTab(id, keepSession) {
+function closeTab(id) {
   const i = state.tabs.findIndex(x => x.id === id);
   if (i < 0) return;
   const t = state.tabs[i];
   if (t.kind === 'term') {
-    if (!keepSession && t.sid) {
-      /* 问一下：断开画面还是直接杀会话 */
-      confirmDel('关闭此终端？\n\n「确定」= 结束远端会话\n「取消」= 保留后台会话（下次自动恢复）', () => {
-        post('/api/sessions/close', { id: t.sid }).catch(() => {});
-        if (t.ws) t.ws.close();
-        try { t.term.dispose(); } catch (_) {}
-        state.tabs.splice(i, 1);
-        renderTabs();
-        if (state.activeTab === id) {
-          const nx = state.tabs[Math.max(0, i - 1)];
-          if (nx) activateTab(nx.id); else state.activeTab = null;
-        }
-      }, () => {
-        if (t.ws) t.ws.close();
-        try { t.term.dispose(); } catch (_) {}
-        state.tabs.splice(i, 1);
-        renderTabs();
-        if (state.activeTab === id) {
-          const nx = state.tabs[Math.max(0, i - 1)];
-          if (nx) activateTab(nx.id); else state.activeTab = null;
-        }
-        toast('会话保留在后台', 'ok');
-      });
-      return;
-    }
+    if (t.sid) post('/api/sessions/close', { id: t.sid }).catch(() => {});
     if (t.ws) t.ws.close();
     try { t.term.dispose(); } catch (_) {}
   }
@@ -395,13 +353,13 @@ const TERM_THEME = {
   brightCyan: '#7dcfff', brightWhite: '#c0caf5',
 };
 
-function openTerminal(host, attachSid) {
+function openTerminal(host) {
   /* 同一主机已有单实例 tab 就直接切过去 */
-  const exist = state.tabs.find(t => t.kind === 'term' && t.host && t.host.id === host.id && !attachSid);
-  if (exist && !attachSid) { activateTab(exist.id); return exist; }
+  const exist = state.tabs.find(t => t.kind === 'term' && t.host && t.host.id === host.id);
+  if (exist) { activateTab(exist.id); return exist; }
 
   const id = newTabId();
-  const tab = { id, kind: 'term', host, title: host.name, sid: attachSid || null, ws: null, term: null, fit: null, retry: 0 };
+  const tab = { id, kind: 'term', host, title: host.name, sid: null, ws: null, term: null, fit: null, retry: 0 };
 
   const panel = document.createElement('div');
   panel.className = 'panel';
@@ -422,7 +380,7 @@ function openTerminal(host, attachSid) {
 
   const term = new Terminal({
     fontFamily: "'SFMono-Regular',ui-monospace,Menlo,Consolas,'DejaVu Sans Mono',monospace",
-    fontSize: 13.5, lineHeight: 1.15, letterSpacing: 0,
+    fontSize: 15, lineHeight: 1.2, letterSpacing: 0,
     cursorBlink: true, cursorStyle: 'bar',
     scrollback: 20000, allowProposedApi: true,
     theme: TERM_THEME, macOptionIsMeta: true,
@@ -472,7 +430,6 @@ function openTerminal(host, attachSid) {
         try { m = JSON.parse(ev.data); } catch (_) { term.write(ev.data); return; }
         if (m.t === 'attached') {
           tab.sid = m.id;
-          localStorage.setItem('ws.sid.' + host.id, m.id);
           setBadge('on', '已连接 ' + term.cols + '×' + term.rows);
           doFit();
         } else if (m.t === 'error') {
@@ -481,7 +438,6 @@ function openTerminal(host, attachSid) {
         } else if (m.t === 'gone') {
           setBadge('lost', '会话已失效，重建中');
           tab.sid = null;
-          localStorage.removeItem('ws.sid.' + host.id);
           ws.send(JSON.stringify({ t: 'create', host: host.id, cols: term.cols, rows: term.rows }));
         } else if (m.t === 'exit') {
           setBadge('lost', '会话已结束');

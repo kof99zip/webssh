@@ -79,8 +79,21 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	fileServer := http.FileServer(http.FS(sub))
-	mux.Handle("/", noCache(fileServer))
+	var webHandler http.Handler = http.FileServer(http.FS(sub))
+	// WEBSSH_WEB_DIR: serve UI files straight from disk. Edit web/app.js,
+	// refresh the browser — no rebuild, no restart. Empty = embedded assets.
+	if wd := strings.TrimSpace(os.Getenv("WEBSSH_WEB_DIR")); wd != "" {
+		if _, err := os.Stat(filepath.Join(wd, "index.html")); err != nil {
+			log.Fatalf("WEBSSH_WEB_DIR=%s: %v (目录需包含 index.html)", wd, err)
+		}
+		absWeb, err := filepath.Abs(wd)
+		if err != nil {
+			log.Fatal(err)
+		}
+		webHandler = http.FileServer(http.Dir(absWeb))
+		log.Printf("web assets served from disk: %s", absWeb)
+	}
+	mux.Handle("/", noCache(webHandler))
 
 	srv := &http.Server{
 		Addr:              addr,
@@ -124,7 +137,9 @@ func envIntOr(key string, def int) int {
 
 func noCache(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/" || strings.HasSuffix(r.URL.Path, ".html") {
+		// UI files must never be cached: a stale app.js makes fixed bugs look unfixed.
+		if r.URL.Path == "/" || strings.HasSuffix(r.URL.Path, ".html") ||
+			strings.HasSuffix(r.URL.Path, ".js") || strings.HasSuffix(r.URL.Path, ".css") {
 			w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 		}
 		h.ServeHTTP(w, r)
