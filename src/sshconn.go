@@ -93,7 +93,7 @@ type DialParams struct {
 	Timeout time.Duration
 	// AcceptNewHostKey records unknown fingerprints (TOFU). RefuseChanged
 	// returns an error when a stored fingerprint differs.
-	Known       *KnownHosts
+	Known         *KnownHosts
 	RefuseChanged bool
 }
 
@@ -268,11 +268,11 @@ type pooled struct {
 }
 
 type Pool struct {
-	mu       sync.Mutex
-	m        map[string]*pooled
-	store    *Store
-	known    *KnownHosts
-	refuse   bool
+	mu     sync.Mutex
+	m      map[string]*pooled
+	store  *Store
+	known  *KnownHosts
+	refuse bool
 }
 
 func NewPool(store *Store, known *KnownHosts, refuse bool) *Pool {

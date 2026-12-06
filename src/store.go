@@ -298,6 +298,88 @@ func (s *Store) GroupsSnapshot() []string {
 	return out
 }
 
+// AddGroup registers a new empty group. Rejects duplicates and empty names.
+func (s *Store) AddGroup(name string) error {
+	name = trim(name)
+	if name == "" {
+		return errors.New("分组名不能为空")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.hasGroupLocked(name) {
+		return errors.New("分组已存在")
+	}
+	s.Groups = append(s.Groups, name)
+	return s.persist()
+}
+
+// RenameGroup renames a group and moves every host in it. If the target name
+// already exists the two groups merge (hosts fold into the target).
+func (s *Store) RenameGroup(from, to string) error {
+	from, to = trim(from), trim(to)
+	if from == "" || to == "" {
+		return errors.New("分组名不能为空")
+	}
+	if from == to {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	idx := -1
+	for i, x := range s.Groups {
+		if x == from {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		return errors.New("分组不存在")
+	}
+	s.Groups = append(s.Groups[:idx], s.Groups[idx+1:]...)
+	for i := range s.Hosts {
+		if s.Hosts[i].Group == from {
+			s.Hosts[i].Group = to
+		}
+	}
+	if !s.hasGroupLocked(to) {
+		s.Groups = append(s.Groups, to)
+	}
+	return s.persist()
+}
+
+// DeleteGroup removes a group; its hosts fall back to "默认".
+func (s *Store) DeleteGroup(name string) error {
+	name = trim(name)
+	if name == "" {
+		return errors.New("分组名不能为空")
+	}
+	if name == "默认" {
+		return errors.New("默认分组不能删除")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	idx := -1
+	for i, x := range s.Groups {
+		if x == name {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		return errors.New("分组不存在")
+	}
+	s.Groups = append(s.Groups[:idx], s.Groups[idx+1:]...)
+	for i := range s.Hosts {
+		if s.Hosts[i].Group == name {
+			s.Hosts[i].Group = "默认"
+		}
+	}
+	if !s.hasGroupLocked("默认") {
+		s.Groups = append(s.Groups, "默认")
+	}
+	return s.persist()
+}
+
 // ---- keys ----
 
 func (s *Store) ListKeys() []SSHKey {

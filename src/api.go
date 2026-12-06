@@ -208,6 +208,50 @@ func (a *App) handleHostSave(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, saved)
 }
 
+// ---------------------------------------------------------------------------
+// groups
+// ---------------------------------------------------------------------------
+
+func (a *App) handleGroupAdd(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Name string `json:"name"`
+	}
+	if err := decode(r, &body); err != nil {
+		fail(w, 400, "请求格式错误")
+		return
+	}
+	if err := a.store.AddGroup(body.Name); err != nil {
+		fail(w, 400, err.Error())
+		return
+	}
+	writeJSON(w, 200, map[string]any{"ok": true, "groups": a.store.GroupsSnapshot()})
+}
+
+func (a *App) handleGroupRename(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		From string `json:"from"`
+		To   string `json:"to"`
+	}
+	if err := decode(r, &body); err != nil {
+		fail(w, 400, "请求格式错误")
+		return
+	}
+	if err := a.store.RenameGroup(body.From, body.To); err != nil {
+		fail(w, 400, err.Error())
+		return
+	}
+	writeJSON(w, 200, map[string]any{"ok": true, "groups": a.store.GroupsSnapshot()})
+}
+
+func (a *App) handleGroupDelete(w http.ResponseWriter, r *http.Request) {
+	name := r.URL.Query().Get("name")
+	if err := a.store.DeleteGroup(name); err != nil {
+		fail(w, 400, err.Error())
+		return
+	}
+	writeJSON(w, 200, map[string]any{"ok": true, "groups": a.store.GroupsSnapshot()})
+}
+
 func (a *App) handleHostDelete(w http.ResponseWriter, r *http.Request) {
 	id := r.URL.Query().Get("id")
 	if id == "" {
@@ -224,15 +268,15 @@ func (a *App) handleHostDelete(w http.ResponseWriter, r *http.Request) {
 }
 
 type testReq struct {
-	HostID    string `json:"hostID"`
-	Name      string `json:"name"`
-	Addr      string `json:"addr"`
-	Port      int    `json:"port"`
-	User      string `json:"user"`
-	Auth      string `json:"auth"`
-	Secret    string `json:"secret"`
-	KeyID     string `json:"keyID"`
-	Banner    string `json:"banner"`
+	HostID string `json:"hostID"`
+	Name   string `json:"name"`
+	Addr   string `json:"addr"`
+	Port   int    `json:"port"`
+	User   string `json:"user"`
+	Auth   string `json:"auth"`
+	Secret string `json:"secret"`
+	KeyID  string `json:"keyID"`
+	Banner string `json:"banner"`
 }
 
 func (a *App) handleHostTest(w http.ResponseWriter, r *http.Request) {

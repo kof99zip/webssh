@@ -76,10 +76,10 @@ type HostStats struct {
 }
 
 type sample struct {
-	t     time.Time
-	cpu   cpuTimes
-	in    uint64
-	out   uint64
+	t   time.Time
+	cpu cpuTimes
+	in  uint64
+	out uint64
 }
 
 type statsCache struct {

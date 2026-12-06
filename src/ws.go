@@ -19,22 +19,22 @@ var upgrader = websocket.Upgrader{
 
 // wsClientMsg is what the browser sends over the terminal socket.
 type wsClientMsg struct {
-	T     string `json:"t"`     // input | resize | ping | attach | create
-	SID   string `json:"sid"`   // session id (attach)
-	Host  string `json:"host"`  // host id (create)
-	Data  string `json:"data"`  // keystrokes (input)
-	Cols  int    `json:"cols"`
-	Rows  int    `json:"rows"`
-	Name  string `json:"name"`
+	T    string `json:"t"`    // input | resize | ping | attach | create
+	SID  string `json:"sid"`  // session id (attach)
+	Host string `json:"host"` // host id (create)
+	Data string `json:"data"` // keystrokes (input)
+	Cols int    `json:"cols"`
+	Rows int    `json:"rows"`
+	Name string `json:"name"`
 }
 
 // handleWS upgrades and binds a browser to a persistent session.
 //
 // Reconnect behaviour — the whole point of this panel:
-//   * server side, the SSH session lives independently of the socket
-//   * the browser keeps the session id in localStorage and re-attaches with
+//   - server side, the SSH session lives independently of the socket
+//   - the browser keeps the session id in localStorage and re-attaches with
 //     {"t":"attach"} after any drop
-//   * on re-attach the 1 MiB ring buffer is replayed, so a laptop that slept
+//   - on re-attach the 1 MiB ring buffer is replayed, so a laptop that slept
 //     for an hour finds the screen exactly where it left off
 func (a *App) handleWS(w http.ResponseWriter, r *http.Request) {
 	if !a.auth.Authed(r) {

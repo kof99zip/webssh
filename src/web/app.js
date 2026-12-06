@@ -1025,6 +1025,83 @@ function renderStatCard(h, st) {
 
 /* ── host dialog ────────────────────────────────────────────────── */
 $('#btnAddHost').onclick = () => hostDialog(null);
+$('#btnGroups').onclick = () => groupsDialog();
+
+/* ── groups dialog ──────────────────────────────────────────────── */
+/* 列表渲染 + 行内重命名；新增走输入框，删除弹确认（主机回落到「默认」） */
+async function groupsDialog() {
+  const groups = [...new Set([...(state.groups || []), '默认'])].sort((a, b) => a.localeCompare(b, 'zh'));
+  const cnt = g => state.hosts.filter(h => (h.group || '默认') === g).length;
+  const rows = groups.map(g => `
+    <li data-g="${esc(g)}">
+      <span class="gname" data-edit="${esc(g)}" title="点击重命名">${esc(g)}</span>
+      <span class="gcnt">${cnt(g)} 台</span>
+      <button class="icon sm" data-ren="${esc(g)}" title="重命名">✎</button>
+      ${g === '默认' ? '' : `<button class="icon sm" data-gdel="${esc(g)}" title="删除">🗑</button>`}
+    </li>`).join('');
+  openModal(`<h3>分组管理</h3>
+    <p class="sub">删除分组后，组内主机自动移入「默认」。</p>
+    <ul class="keylist" id="groupList">${rows}</ul>
+    <div class="modal-foot">
+      <input id="ngName" placeholder="新分组名" style="flex:1">
+      <button class="btn primary" id="ngAdd">添加</button>
+    </div>`, card => {
+    $('#ngAdd', card).onclick = async () => {
+      const name = $('#ngName', card).value.trim();
+      if (!name) return toast('请输入分组名', 'bad');
+      try {
+        await post('/api/groups/add', { name });
+        state.groups = [...new Set([...(state.groups || []), name])];
+        toast('已添加', 'ok');
+        closeModal(); groupsDialog(); renderHosts();
+      } catch (ex) { toast(ex.message, 'bad'); }
+    };
+    $('#ngName', card).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#ngAdd', card).click(); } };
+    $$('[data-ren]', card).forEach(b => b.onclick = () => {
+      const from = b.dataset.ren;
+      const span = $(`[data-edit="${CSS.escape(from)}"]`, card);
+      const input = document.createElement('input');
+      input.value = from; input.className = 'gname-input'; input.maxLength = 40;
+      span.replaceWith(input); input.focus(); input.select();
+      let closed = false;
+      const done = async save => {
+        if (closed) return;   /* closeModal 移除 input 会再触发一次 blur, 守住防止重复提交 */
+        closed = true;
+        const to = input.value.trim();
+        if (save && to && to !== from) {
+          try {
+            await post('/api/groups/rename', { from, to });
+            state.groups = state.groups.map(x => x === from ? to : x);
+            state.hosts.forEach(h => { if ((h.group || '默认') === from) h.group = to; });
+            toast('已重命名', 'ok');
+          } catch (ex) { toast(ex.message, 'bad'); }
+        }
+        closeModal(); groupsDialog(); renderHosts();
+      };
+      input.onkeydown = e => {
+        if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); done(true); }
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); }
+      };
+      input.onblur = () => done(true);
+    });
+    $$('[data-gdel]', card).forEach(b => b.onclick = () => {
+      const name = b.dataset.gdel;
+      confirmDel(`删除分组「${name}」？组内 ${cnt(name)} 台主机将移入「默认」。`, async () => {
+        try {
+          const r = await del('/api/groups/delete?name=' + encodeURIComponent(name));
+          state.groups = r.groups || state.groups.filter(x => x !== name);
+          state.hosts.forEach(h => { if ((h.group || '默认') === name) h.group = '默认'; });
+          toast('已删除', 'ok');
+        } catch (ex) { toast(ex.message, 'bad'); }
+        renderHosts();
+      });
+    });
+    $$('[data-edit]', card).forEach(sp => sp.ondblclick = () => {
+      const b = $(`[data-ren="${CSS.escape(sp.dataset.edit)}"]`, card);
+      if (b) b.click();
+    });
+  });
+}
 $('#btnKeys').onclick = () => keysDialog();
 $('#btnMonitor').onclick = () => openMonitor(null);
 $('#btnMenu').onclick = () => {

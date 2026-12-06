@@ -182,10 +182,10 @@ func (au *Auth) ChangePassword(old, next string) error {
 // ---------------------------------------------------------------------------
 
 type Auth struct {
-	path string
-	mu   sync.RWMutex
-	a    authFile
-	gmu  sync.Mutex
+	path  string
+	mu    sync.RWMutex
+	a     authFile
+	gmu   sync.Mutex
 	guard *ipGuard
 }
 

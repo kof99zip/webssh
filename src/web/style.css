@@ -228,6 +228,10 @@ table.ftab tr:hover td.act{opacity:1}
 .keylist li:last-child{border-bottom:0}
 .keylist .kn{flex:1}
 .keylist .kp{font-family:var(--mono);font-size:10px;color:var(--dim);max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gname{flex:1;cursor:text}
+.gname:hover{color:var(--fg)}
+.gcnt{font-size:10px;color:var(--dim);opacity:.7}
+.gname-input{flex:1;font-size:12px;padding:3px 6px;min-width:0}
 
 /* ── misc ──────────────────────────────────────────────────────── */
 .ctxmenu{
