@@ -8,16 +8,16 @@
 curl -fsSL https://raw.githubusercontent.com/kof99zip/webssh/main/install.sh | sudo bash
 ```
 
-装完默认只监听 `127.0.0.1:10000`，用 SSH 隧道进：
+装完默认只监听 `127.0.0.1:8080`，用 SSH 隧道进：
 
 ```bash
-ssh -N -L 10000:127.0.0.1:10000 user@你的服务器
-# 本地浏览器 http://127.0.0.1:10000  默认 admin / admin
+ssh -N -L 8080:127.0.0.1:8080 user@你的服务器
+# 本地浏览器 http://127.0.0.1:8080  默认 admin / admin
 ```
 
 install.sh 认这些环境变量：
 
-- `WEBSSH_PORT` 端口，默认 `10000`
+- `WEBSSH_PORT` 端口，默认 `8080`
 - `WEBSSH_BIND` 监听地址，默认 `127.0.0.1`（写 `0.0.0.0` 才是公网，自己加防火墙）
 - `WEBSSH_DATA` 数据目录，默认 `/var/lib/webssh`
 - `WEBSSH_VERSION` 指定版本，默认取最新 release
@@ -37,7 +37,7 @@ sudo WEBSSH_LOCAL_DIR=$PWD bash install.sh
 
 ```bash
 go build -o webssh .
-./webssh -bind 127.0.0.1 -port 10000 -data ./data
+./webssh -bind 127.0.0.1 -port 8080 -data ./data
 ```
 
 参数也可以走环境变量：`WEBSSH_BIND` / `WEBSSH_PORT` / `WEBSSH_DATA` / `WEBSSH_ADDR`（`host:port` 整体覆盖）。
@@ -95,7 +95,7 @@ sudo systemctl start webssh
 - 面板密码 bcrypt 存，登录后发 HttpOnly 会话 cookie
 - SSH 密码和私钥用 master.key AES-GCM 加密落盘，明文不落盘
 - 主机指纹首次连接记录，之后变了默认拒连（抗中间人）
-- 默认绑回环，公网部署自己套 nginx + TLS + 强密码，别裸奔 10000
+- 默认绑回环，公网部署自己套 nginx + TLS + 强密码，别裸奔 8080
 
 ## 改端口
 
